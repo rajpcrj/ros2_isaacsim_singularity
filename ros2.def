@@ -1,0 +1,60 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%labels
+    Author Raj
+
+%environment
+    export LANG=en_US.UTF-8
+    export LC_ALL=en_US.UTF-8
+    export ROS_DISTRO=humble
+    source /opt/ros/$ROS_DISTRO/setup.bash
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+
+    # Update and upgrade base system
+    apt-get update && apt-get upgrade -y
+
+    # Install essential tools and dependencies
+    apt-get install -y apt-utils locales tzdata curl gnupg lsb-release sudo git wget python3-pip build-essential
+
+    # Set timezone non-interactively to UTC
+    ln -fs /usr/share/zoneinfo/Etc/UTC /etc/localtime
+    dpkg-reconfigure --frontend noninteractive tzdata
+
+    # Generate locale
+    locale-gen en_US.UTF-8
+    update-locale LANG=en_US.UTF-8
+
+    # Add ROS 2 apt repository keys and sources
+    curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key | apt-key add -
+    echo "deb http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" > /etc/apt/sources.list.d/ros2-latest.list
+
+    apt-get update
+
+    # Install ROS 2 Humble desktop and dependencies
+    apt-get install -y \
+        ros-humble-desktop \
+        python3-rosdep2 \
+        python3-rosinstall \
+        python3-rosinstall-generator \
+        python3-wstool \
+        libglib2.0-0 libsm6 libxext6 libxrender-dev libx11-dev libxi6 libxcursor1 libxrandr2 libxinerama1 libfontconfig1 libusb-1.0-0 libnss3 libgconf-2-4 libgtk-3-0 libxcomposite1 libxdamage1 libxss1 libxtst6 libgl1-mesa-glx libgl1-mesa-dri
+
+    # Install colcon extensions via pip
+    pip3 install -U colcon-common-extensions
+
+    # Initialize rosdep
+    rosdep init || true
+    rosdep update
+
+    # Clean up apt caches
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%runscript
+    echo "To use ROS 2 Humble environment, source the setup file:"
+    echo "  source /opt/ros/$ROS_DISTRO/setup.bash"
+    exec bash
+

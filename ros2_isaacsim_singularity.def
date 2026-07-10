@@ -1,0 +1,41 @@
+Bootstrap: docker
+From: nvcr.io/nvidia/isaac-sim:2024.1.0
+
+%post
+    apt-get update && apt-get install -y \
+        locales curl gnupg2 lsb-release \
+        build-essential python3-pip git \
+        libx11-dev libgl1-mesa-glx libglib2.0-0 \
+        libsm6 libxext6 libxrender-dev \
+        && rm -rf /var/lib/apt/lists/*
+
+    locale-gen en_US en_US.UTF-8
+    update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+    export LANG=en_US.UTF-8
+
+    # Add ROS 2 apt repo
+    curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key | apt-key add -
+    echo "deb http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" > /etc/apt/sources.list.d/ros2-latest.list
+
+    apt-get update && apt-get install -y \
+        ros-humble-desktop \
+        python3-colcon-common-extensions \
+        && rm -rf /var/lib/apt/lists/*
+
+    echo "source /opt/ros/humble/setup.bash" >> /root/.bashrc
+
+%environment
+    export LANG=en_US.UTF-8
+    export LC_ALL=en_US.UTF-8
+    export ROS_DISTRO=humble
+    export DISPLAY=${DISPLAY}
+    export NVIDIA_VISIBLE_DEVICES=all
+    export NVIDIA_DRIVER_CAPABILITIES=all
+
+%runscript
+    echo "Starting ROS 2 + Isaac Sim container"
+    exec bash
+
+%labels
+    Author Raj Priyadarshi
+    Version ROS2-Humble-IsaacSim-4.5.0
